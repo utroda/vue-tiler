@@ -1,89 +1,88 @@
 <script setup>
-  import { onBeforeUnmount, toRaw, ref, computed } from 'vue';
-  import { getRelativePosition } from '../utils/index.js';
+  import { ref, computed } from 'vue';
+  import { getAbsolutePosition, clampDividerPosition } from '../utils/index.js';
+  import { AXIS } from '../utils/tree.js';
 
-  const panes = defineModel();
   const props = defineProps({
-    index: Number,
+    // The split node this divider resizes; its `sizes` are updated in place.
+    split: { type: Object, required: true },
+    // Sits between split.children[index] and split.children[index + 1].
+    index: { type: Number, required: true },
+    // The split's box in tiler percent ({ top, left, right, bottom }).
+    box: { type: Object, required: true },
+    // Divider position along the split axis, in tiler percent.
+    position: { type: Number, required: true },
   });
 
   const elRoot = ref(null);
+  const isDragging = ref(false);
 
-  const bindEvents = () => {
-    window.addEventListener('pointermove', handlePointerMove);
-    window.addEventListener('pointerup', handlePointerUp);
-  };
+  const isRow = computed(() => props.split.direction === 'row');
 
-  const unbindEvents = () => {
-    window.removeEventListener('pointermove', handlePointerMove);
-    window.removeEventListener('pointerup', handlePointerUp);
+  const asStyle = computed(() => (isRow.value
+    ? { left: `${props.position}%`, top: `${props.box.top}%`, bottom: `${props.box.bottom}%` }
+    : { top: `${props.position}%`, left: `${props.box.left}%`, right: `${props.box.right}%` }
+  ));
+
+  const handlePointerDown = (evt) => {
+    // Primary button / touch / pen contact only.
+    if (evt.button !== 0) {
+      return;
+    }
+
+    evt.preventDefault();
+    // Capture so moves keep arriving even over iframes or outside the window.
+    elRoot.value.setPointerCapture(evt.pointerId);
+    isDragging.value = true;
   };
 
   const handlePointerMove = (evt) => {
-    const relX = getRelativePosition({
+    if (!isDragging.value) {
+      return;
+    }
+
+    const [startKey, endKey] = AXIS[props.split.direction];
+    const span = 100 - props.box[startKey] - props.box[endKey];
+
+    // Pointer position in percent of the tiler, then of this split.
+    const abs = getAbsolutePosition({
       event: evt,
       rootNode: elRoot.value.parentElement,
-      box: panes.value[props.index].static
+      axis: isRow.value ? 'x' : 'y',
     });
+    const rel = ((abs - props.box[startKey]) / span) * 100;
 
-    const pane = panes.value[props.index];
-    const nextPane = panes.value[props.index + 1];
+    const { sizes } = props.split;
+    const i = props.index;
+    const start = sizes.slice(0, i).reduce((sum, s) => sum + s, 0);
+    const end = start + sizes[i] + sizes[i + 1];
+    const x = clampDividerPosition({ x: rel, start, end });
 
-    const width = 100 - pane.static.right - pane.static.left;
-    const absX = (width * relX) / 100 + pane.box.left;
-
-    const rw = (100 - pane.box.right - pane.box.left);
-    const nw = (100 - nextPane.box.right - nextPane.box.left);
-
-    let right = 100 - absX;
-    let left = absX;
-
-    // NOTE: This is a bit hacky, but it works for now
-    // I need to solve this
-    if (rw < 20 && evt.movementX <= 0) {
-      right = pane.box.right;
-    } else if (nextPane && nw < 20 && evt.movementX >= 0) {
-      left = pane.box.left;
-    } else {
-      nextPane.box.left = left;
-      pane.box.right = right;
-    }
+    sizes[i] = x - start;
+    sizes[i + 1] = end - x;
   };
 
-  const handlePointerUp = () => {
-    console.log('handlePointerUp');
-    unbindEvents();
+  // Pointer capture is released automatically on pointerup / pointercancel.
+  const stopDragging = () => {
+    isDragging.value = false;
   };
-
-  const handlePointerDown = (evt) => {
-    console.log('handlePointerDown');
-
-    const pane = panes.value[props.index];
-    const rawBox = toRaw(pane.box);
-
-    pane.static = { left: rawBox.left, right: rawBox.right };
-
-    bindEvents();
-  }; 
-
-  const asStyle = computed(() => ({
-    top: `${panes[index].value.box.top}%`,
-    left: `${panes[index].value.box.left}%`,
-    right: `${panes[index].value.box.right}%`,
-    bottom: `${panes[index].value.box.bottom}%`,
-  }));
-
-  onBeforeUnmount(() => {
-    unbindEvents();
-  });
 </script>
 
 <template>
-  <div 
-    class="divider" 
+  <div
+    class="divider"
+    :class="{
+      'divider--row': isRow,
+      'divider--column': !isRow,
+      'is--dragging': isDragging,
+    }"
     ref="elRoot"
-    :style="{ inset: `0% ${panes[index].box.right}% 0% ${100 - panes[index].box.right}%`}"
+    :style="asStyle"
     @pointerdown="handlePointerDown"
+    @pointermove="handlePointerMove"
+    @pointerup="stopDragging"
+    @pointercancel="stopDragging"
+    @lostpointercapture="stopDragging"
   >
     <div class="divider__handle" />
   </div>
@@ -92,26 +91,47 @@
 <style scoped>
   .divider {
     position: absolute;
-    height: 100%;
+    touch-action: none;
+  }
 
+  /* Between side-by-side panes: a vertical bar. */
+  .divider--row {
     width: var(--divider-size);
     margin-left: calc((var(--divider-size) / 2) * -1);
-
     cursor: ew-resize;
   }
 
-  .divider:hover .divider__handle {
-    display: block;
+  /* Between stacked panes: a horizontal bar. */
+  .divider--column {
+    height: var(--divider-size);
+    margin-top: calc((var(--divider-size) / 2) * -1);
+    cursor: ns-resize;
   }
 
   .divider__handle {
-    display: none;
     position: absolute;
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
-    width: 1px;
-    height: 100%;
-    background: #0369a1;
+    border-radius: 999px;
+    background: var(--accent);
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+
+  .divider:hover .divider__handle,
+  .divider.is--dragging .divider__handle {
+    opacity: 1;
+  }
+
+  /* Inset from the ends so the line sits between the pane cards. */
+  .divider--row .divider__handle {
+    width: 2px;
+    height: calc(100% - 2 * var(--pane-gap) - 1rem);
+  }
+
+  .divider--column .divider__handle {
+    width: calc(100% - 2 * var(--pane-gap) - 1rem);
+    height: 2px;
   }
 </style>

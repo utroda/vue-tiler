@@ -1,60 +1,58 @@
 <script>
-export const createPane = (opts) => {
-  return {
-    id: opts.id,
-    content: opts.content,
-    box: { top: 0, left: 0, right: 0, bottom: 0 }
-  }
-};
+export { createPane, createSplit, addPane } from '../utils/tree.js'
 </script>
 
 <script setup>
-  import { ref, watch, watchEffect } from 'vue'
-  import { splitPanes } from '../utils/index.js'
+  import { computed } from 'vue'
+  import { computeLayout, splitPane, removePane, createPane } from '../utils/tree.js'
   import TheDivider from './TheDivider.vue'
   import ThePane from './ThePane.vue'
 
-  const props = defineProps({
-    panes: Array,
+  // Root of the layout tree (see utils/tree.js), or null when empty.
+  const layout = defineModel('layout', { type: Object, default: null });
+
+  defineProps({
     dividerSize: { type: Number, default: 6 }
   });
 
-  const emit = defineEmits(['pane:dropped']);
-  
-  const elRoot = ref(null);
-  const panes = ref(props.panes);
+  const emit = defineEmits(['pane:dropped', 'pane:removed']);
 
-  const handleRemove = (index) => {
-    panes.value.splice(index, 1);
-    splitPanes(panes);
+  // Panes and dividers are rendered flat (not nested by split), so splitting
+  // never remounts a pane and its #dropzone-<id> Teleport target stays put.
+  const resolved = computed(() => computeLayout(layout.value));
+
+  const handleSplit = (pane, direction) => {
+    layout.value = splitPane(layout.value, pane.id, direction, createPane());
   };
 
-  watchEffect(() => {
-    splitPanes(panes);
-  });
+  const handleRemove = (pane) => {
+    layout.value = removePane(layout.value, pane.id);
+    emit('pane:removed', pane);
+  };
 </script>
 
 <template>
-  <div 
+  <div
     class="tiler"
-    ref="elRoot" 
-    :style="`--divider-size: ${props.dividerSize}px;`"
+    :style="`--divider-size: ${dividerSize}px;`"
   >
-    <template 
-      v-for="(pane, index) in props.panes" 
+    <ThePane
+      v-for="{ pane, box } in resolved.panes"
       :key="pane.id"
-    >
-      <ThePane 
-        v-model="panes[index]" 
-        @pane:remove="handleRemove(index)"
-        @pane:dropped="emit('pane:dropped', $event, pane)"
-      />
-      <TheDivider 
-        v-if="index < panes.length - 1"
-        v-model="panes"
-        :index="index"
-      />
-    </template>
+      :pane="pane"
+      :box="box"
+      @pane:remove="handleRemove(pane)"
+      @pane:split="handleSplit(pane, $event)"
+      @pane:dropped="emit('pane:dropped', $event, pane)"
+    />
+    <TheDivider
+      v-for="divider in resolved.dividers"
+      :key="divider.key"
+      :split="divider.split"
+      :index="divider.index"
+      :box="divider.box"
+      :position="divider.position"
+    />
   </div>
 </template>
 

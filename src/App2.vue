@@ -1,6 +1,6 @@
 <script setup>
   import { ref, markRaw } from 'vue'
-  import TheTiler, { createPane } from './components/TheTiler.vue'
+  import TheTiler, { createPane, createSplit, addPane } from './components/TheTiler.vue'
 
   // There are for the sake of the example
   import TheSwampi from './mockComponents/TheSwampi.vue'
@@ -8,10 +8,11 @@
   import TheCounter from './mockComponents/TheCounter.vue'
   import TheUnsplash from './mockComponents/TheUnsplash.vue'
 
-  const panes = ref([
-    createPane({ id: 1, content: null }),
-    createPane({ id: 2, content: null }),
-  ]);
+  // Layout tree: two panes side by side to start with.
+  const layout = ref(createSplit('row', [
+    createPane({ id: 1 }),
+    createPane({ id: 2 }),
+  ]));
 
   const components = ref([
     { id: 1, title: 'Video', target: null, component: markRaw(TheSwampi) },
@@ -21,12 +22,21 @@
   ]);
 
   const handleAddPane = () => {
-    panes.value.push(createPane({ id: Date.now(), content: null }));
+    layout.value = addPane(layout.value, createPane());
   };
 
   const handleDragStart = (evt) => {
     evt.dataTransfer.setData('text/plain', evt.target.id);
     evt.dataTransfer.effectAllowed = 'move';
+  };
+
+  // Send any component shown in a closed pane back to #hidden.
+  const handlePaneRemoved = (pane) => {
+    for (const c of components.value) {
+      if (c.target === `#dropzone-${pane.id}`) {
+        c.target = null;
+      }
+    }
   };
 
   const handlePaneDropped = (evt, pane) => {
@@ -50,7 +60,7 @@
 <template>
   <div class="dashboard">
     <div class="sidebar">
-      <template v-for="component in components">
+      <template v-for="component in components" :key="component.id">
         <button 
           :id="component.id"
           draggable="true"
@@ -68,11 +78,12 @@
     </div>
     <div class="content">
       <TheTiler 
-        :panes="panes" 
+        v-model:layout="layout"
         @pane:dropped="handlePaneDropped"
+        @pane:removed="handlePaneRemoved"
       />
     </div>
-      <template v-for="component in components">
+      <template v-for="component in components" :key="component.id">
         <Teleport :to="component.target || '#hidden'">
           <component :is="component.component" />
         </Teleport>

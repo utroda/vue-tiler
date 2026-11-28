@@ -1,6 +1,6 @@
 <script setup>
   import { ref, markRaw } from 'vue'
-  import TheTiler, { createPane } from './components/TheTiler.vue'
+  import TheTiler, { createPane, createSplit, addPane } from './components/TheTiler.vue'
 
   // Here for the sake of the example
   import TheSwampi from './mockComponents/TheSwampi.vue'
@@ -8,25 +8,38 @@
   import TheCounter from './mockComponents/TheCounter.vue'
   import TheUnsplash from './mockComponents/TheUnsplash.vue'
 
-  const panes = ref([
-    createPane({ id: 1, content: null }),
-    createPane({ id: 2, content: null }),
-  ]);
+  // Layout tree: two panes side by side to start with.
+  const layout = ref(createSplit('row', [
+    createPane({ id: 1 }),
+    createPane({ id: 2 }),
+  ]));
 
   const components = ref([
-    { id: 1, title: 'API', target: null, component: markRaw(TheSwampi) },
-    { id: 2, title: 'Counter', target: null, component: markRaw(TheCounter) },
-    { id: 3, title: 'Other', target: null, component: markRaw(TheOther) },
-    { id: 4, title: 'Unsplash', target: null, component: markRaw(TheUnsplash) },
+    { id: 1, title: 'API', description: 'Star Wars vehicles', target: null, component: markRaw(TheSwampi) },
+    { id: 2, title: 'Counter', description: 'Keeps its state', target: null, component: markRaw(TheCounter) },
+    { id: 3, title: 'Other', description: 'Static content', target: null, component: markRaw(TheOther) },
+    { id: 4, title: 'Unsplash', description: 'Random photo', target: null, component: markRaw(TheUnsplash) },
   ]);
 
   const handleAddPane = () => {
-    panes.value.push(createPane({ id: Date.now(), content: null }));
+    layout.value = addPane(layout.value, createPane());
   };
 
-  const handleDragStart = (evt) => {
-    evt.dataTransfer.setData('text/plain', evt.target.id);
+  // Pane id a component is currently shown in, or null.
+  const placedIn = (component) => component.target?.replace('#dropzone-', '') ?? null;
+
+  const handleDragStart = (evt, component) => {
+    evt.dataTransfer.setData('text/plain', String(component.id));
     evt.dataTransfer.effectAllowed = 'move';
+  };
+
+  // Send any component shown in a closed pane back to #hidden.
+  const handlePaneRemoved = (pane) => {
+    for (const c of components.value) {
+      if (c.target === `#dropzone-${pane.id}`) {
+        c.target = null;
+      }
+    }
   };
 
   const handlePaneDropped = (evt, pane) => {
@@ -49,103 +62,212 @@
 
 <template>
   <div class="dashboard">
-    <div class="sidebar">
-      <template v-for="component in components">
-        <div 
+    <aside class="sidebar">
+      <div class="sidebar__brand">
+        <svg class="sidebar__logo" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="2" y="2" width="9" height="20" rx="2.5" />
+          <rect x="13" y="2" width="9" height="9" rx="2.5" />
+          <rect x="13" y="13" width="9" height="9" rx="2.5" />
+        </svg>
+        <span>Tiler</span>
+      </div>
+
+      <h2 class="sidebar__label">Components</h2>
+      <ul class="sidebar__list">
+        <li
+          v-for="component in components"
+          :key="component.id"
           class="drag-target"
-          :id="component.id"
+          :class="{ 'is--placed': placedIn(component) }"
           draggable="true"
-          @dragstart="handleDragStart"
+          @dragstart="handleDragStart($event, component)"
         >
-          {{ component.title }}
-        </div>
-      </template>
-      <button 
+          <svg class="drag-target__grip" viewBox="0 0 16 16" aria-hidden="true">
+            <circle cx="6" cy="4" r="1" /><circle cx="10" cy="4" r="1" />
+            <circle cx="6" cy="8" r="1" /><circle cx="10" cy="8" r="1" />
+            <circle cx="6" cy="12" r="1" /><circle cx="10" cy="12" r="1" />
+          </svg>
+          <span class="drag-target__text">
+            <span class="drag-target__title">{{ component.title }}</span>
+            <span class="drag-target__description">{{ component.description }}</span>
+          </span>
+          <span
+            v-if="placedIn(component)"
+            class="drag-target__badge"
+          >
+            Window {{ placedIn(component) }}
+          </span>
+        </li>
+      </ul>
+      <p class="sidebar__hint">Drag onto a window. Split windows from their header.</p>
+
+      <button
+        class="btn btn--primary sidebar__add"
         @click.prevent="handleAddPane"
-        class="toBottom"
       >
-        Add Pane
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>
+        Add pane
       </button>
-    </div>
-    <div class="content">
-      <TheTiler 
-        :panes="panes" 
+    </aside>
+    <main class="content">
+      <TheTiler
+        v-model:layout="layout"
+        :divider-size="10"
         @pane:dropped="handlePaneDropped"
+        @pane:removed="handlePaneRemoved"
       />
-    </div>
-      <template v-for="component in components">
-        <Teleport :to="component.target || '#hidden'">
-          <component :is="component.component" />
-        </Teleport>
-      </template>
+    </main>
+    <Teleport
+      v-for="component in components"
+      :key="component.id"
+      :to="component.target || '#hidden'"
+    >
+      <component :is="component.component" />
+    </Teleport>
   </div>
 </template>
-
-<style>
-.hidden {
-}
-body {
-  margin: 0;
-  padding: 0;
-  font-family: 'Roboto', sans-serif;
-  background-color: #f4f4f4;
-}
-
-*, *::before, *::after {
-  box-sizing: border-box;
-}
-
-img {
-  max-width: 100%;
-  width: 100%;
-  height: auto;
-}
-
-iframe {
-  width: 100%;
-  height: 100%;
-  border: none;
-}
-</style>
 
 <style scoped>
 .dashboard {
   display: flex;
-  justify-content: center;
-  align-items: center;
   height: 100vh;
 }
 
 .sidebar {
-  width: 100px;
-  height: 100%;
-  background: #ddd;
+  flex: 0 0 15rem;
   display: flex;
   flex-direction: column;
-  padding: 10px;
+  padding: 1rem 0.75rem;
+  border-right: 1px solid var(--border);
+  background: var(--surface);
 }
 
-.sidebar button {
-  margin-bottom: 10px;
-  cursor: pointer;
+.sidebar__brand {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.25rem 1.25rem;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.sidebar__logo {
+  width: 1.375rem;
+  height: 1.375rem;
+  fill: var(--accent);
+}
+
+.sidebar__logo rect:not(:first-child) {
+  opacity: 0.55;
+}
+
+.sidebar__label {
+  margin: 0 0 0.5rem;
+  padding: 0 0.25rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.sidebar__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.drag-target {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.625rem 0.5rem 0.375rem;
+
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  cursor: grab;
+  user-select: none;
+  transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
+}
+
+.drag-target:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-sm);
+}
+
+.drag-target:active {
+  cursor: grabbing;
+}
+
+.drag-target__grip {
+  flex-shrink: 0;
+  width: 1rem;
+  height: 1rem;
+  fill: var(--text-muted);
+  opacity: 0.6;
+}
+
+.drag-target__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.drag-target__title {
+  font-weight: 600;
+  font-size: 0.8125rem;
+}
+
+.drag-target__description {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.drag-target__badge {
+  flex-shrink: 0;
+  padding: 0.125rem 0.4375rem;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.sidebar__hint {
+  margin: 0.75rem 0.25rem 0;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.sidebar__add {
+  margin-top: auto;
+  width: 100%;
+  padding-block: 0.5rem;
+}
+
+.sidebar__add svg {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
 }
 
 .content {
   flex: 1;
+  min-width: 0;
   height: 100%;
-  background-color: #f4f4f4;
-}
-
-.toBottom {
-  margin-top: auto;
-}
-
-.drag-target {
-  background-color: #fff;
-  padding: 10px;
-  margin-bottom: 10px;
-  cursor: move;
-  font-size: 14px;
-  text-align: center;
+  padding: var(--pane-gap);
 }
 </style>
