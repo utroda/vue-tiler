@@ -3,14 +3,30 @@ import { fileURLToPath, URL } from 'node:url'
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 
-// https://vitejs.dev/config/
-export default defineConfig({
-  plugins: [
-    vue(),
-  ],
+// `vite` / `vite build --mode demo` serve and build the demo app (index.html).
+// `vite build` builds the library from src/lib into dist/.
+export default defineConfig(({ mode }) => ({
+  plugins: [vue()],
   resolve: {
     alias: {
-      '@': fileURLToPath(new URL('./src', import.meta.url))
-    }
-  }
-})
+      '@': fileURLToPath(new URL('./src', import.meta.url)),
+    },
+  },
+  build: mode === 'demo'
+    ? { outDir: 'dist-demo' }
+    : {
+        lib: {
+          entry: fileURLToPath(new URL('./src/lib/index.ts', import.meta.url)),
+          name: 'VueTiler',
+          fileName: 'vue-tiler',
+        },
+        rollupOptions: {
+          external: ['vue'],
+          output: {
+            globals: { vue: 'Vue' },
+            exports: 'named',
+          },
+        },
+        copyPublicDir: false,
+      },
+}))

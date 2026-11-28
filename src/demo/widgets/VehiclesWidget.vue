@@ -1,29 +1,32 @@
 <script setup>
   import { ref } from 'vue'
 
-  const vehicles = ref([]);
-  const status = ref('loading'); // 'loading' | 'ready' | 'error'
+  const VEHICLES_URL = 'https://swapi.dev/api/vehicles/';
 
-  const load = async () => {
+  const vehicles = ref([]);
+  /** @type {import('vue').Ref<'loading' | 'ready' | 'error'>} */
+  const status = ref('loading');
+
+  const loadVehicles = async () => {
     status.value = 'loading';
 
     try {
-      const resp = await fetch('https://swapi.dev/api/vehicles/');
+      const response = await fetch(VEHICLES_URL);
 
-      if (!resp.ok) {
-        throw new Error(`HTTP ${resp.status}`);
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
       }
 
-      const json = await resp.json();
-      vehicles.value = json.results;
+      const { results } = await response.json();
+      vehicles.value = results;
       status.value = 'ready';
-    } catch (err) {
-      console.warn('TheSwampi: failed to load vehicles', err);
+    } catch (error) {
+      console.warn('VehiclesWidget: failed to load vehicles', error);
       status.value = 'error';
     }
   };
 
-  load();
+  loadVehicles();
 </script>
 
 <template>
@@ -35,7 +38,7 @@
 
     <div v-else-if="status === 'error'">
       <p>Couldn't reach the API.</p>
-      <button class="btn" @click="load">Try again</button>
+      <button type="button" class="btn" @click="loadVehicles">Try again</button>
     </div>
 
     <ul v-else class="vehicles">

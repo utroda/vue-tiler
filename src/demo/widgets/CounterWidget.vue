@@ -10,9 +10,9 @@
     <p class="muted">Move me between windows; the count is kept.</p>
     <output class="counter__value">{{ count }}</output>
     <div class="counter__actions">
-      <button class="btn" aria-label="Decrement" @click="count--">−</button>
-      <button class="btn btn--primary" @click="count++">Increment</button>
-      <button class="btn" :disabled="count === 0" @click="count = 0">Reset</button>
+      <button type="button" class="btn" aria-label="Decrement" @click="count--">−</button>
+      <button type="button" class="btn btn--primary" @click="count++">Increment</button>
+      <button type="button" class="btn" :disabled="count === 0" @click="count = 0">Reset</button>
     </div>
   </div>
 </template>

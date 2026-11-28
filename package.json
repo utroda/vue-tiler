@@ -1,19 +1,55 @@
 {
-  "name": "vue3-dand-components",
-  "version": "0.0.0",
-  "private": true,
+  "name": "vue-tiler",
+  "version": "0.1.0",
+  "description": "A tiling window layout for Vue 3. Split panes side by side or stacked, resize them, and drag your own components between panes without losing their state.",
   "type": "module",
+  "files": [
+    "dist"
+  ],
+  "main": "./dist/vue-tiler.umd.cjs",
+  "module": "./dist/vue-tiler.js",
+  "types": "./dist/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/vue-tiler.js",
+      "require": "./dist/vue-tiler.umd.cjs"
+    },
+    "./style.css": "./dist/style.css"
+  },
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "keywords": [
+    "vue",
+    "vue3",
+    "tiling",
+    "tiling-window-manager",
+    "split-pane",
+    "split-view",
+    "resizable",
+    "layout",
+    "dashboard",
+    "drag-and-drop",
+    "teleport",
+    "typescript"
+  ],
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview"
+    "build": "vite build && vue-tsc -p tsconfig.build.json",
+    "build:demo": "vite build --mode demo",
+    "preview": "vite preview --mode demo",
+    "typecheck": "vue-tsc --noEmit",
+    "prepublishOnly": "npm run typecheck && npm run build"
   },
-  "dependencies": {
-    "lodash.clamp": "^4.0.3",
-    "vue": "^3.4.21"
+  "peerDependencies": {
+    "vue": "^3.4.0"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^5.0.4",
-    "vite": "^5.1.5"
+    "typescript": "^5.4.5",
+    "vite": "^5.1.5",
+    "vue": "^3.4.21",
+    "vue-tsc": "^2.0.29"
   }
 }

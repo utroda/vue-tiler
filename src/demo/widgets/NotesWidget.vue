@@ -7,14 +7,14 @@
     + 'because the component is moved, never re-created.'
   );
 
-  const words = computed(() => text.value.trim().split(/\s+/).filter(Boolean).length);
+  const wordCount = computed(() => text.value.trim().split(/\s+/).filter(Boolean).length);
 </script>
 
 <template>
   <div class="notes">
     <div class="notes__header">
       <h1>Notes</h1>
-      <span class="muted notes__count">{{ words }} words · {{ text.length }} chars</span>
+      <span class="muted notes__count">{{ wordCount }} words · {{ text.length }} chars</span>
     </div>
     <textarea
       v-model="text"
@@ -26,7 +26,6 @@
 </template>
 
 <style scoped>
-  /* Fill the pane; the textarea takes whatever height is left. */
   .notes {
     display: flex;
     flex-direction: column;
