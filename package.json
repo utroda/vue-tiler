@@ -2,6 +2,14 @@
   "name": "vue-tiler",
   "version": "0.1.0",
   "description": "A tiling window layout for Vue 3. Split panes side by side or stacked, resize them, and drag your own components between panes without losing their state.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/utroda/vue-tiler.git"
+  },
+  "homepage": "https://github.com/utroda/vue-tiler#readme",
+  "bugs": {
+    "url": "https://github.com/utroda/vue-tiler/issues"
+  },
   "type": "module",
   "files": [
     "dist"

@@ -73,7 +73,7 @@
 <template>
   <div>
     <div class="unsplash__header">
-      <h1>The Unsplash</h1>
+      <h1>Photo</h1>
       <button
         type="button"
         class="btn"
