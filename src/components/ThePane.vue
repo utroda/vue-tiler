@@ -203,6 +203,9 @@
     padding: 1rem;
     overflow-y: auto;
     overflow-x: hidden;
+
+    /* Lets content use @container queries and cq* units against the pane. */
+    container: pane / inline-size;
   }
 
   .pane__empty {

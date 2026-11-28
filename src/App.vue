@@ -7,6 +7,9 @@
   import TheOther from './mockComponents/TheOther.vue'
   import TheCounter from './mockComponents/TheCounter.vue'
   import TheUnsplash from './mockComponents/TheUnsplash.vue'
+  import TheStopwatch from './mockComponents/TheStopwatch.vue'
+  import TheChart from './mockComponents/TheChart.vue'
+  import TheNotes from './mockComponents/TheNotes.vue'
 
   // Layout tree: two panes side by side to start with.
   const layout = ref(createSplit('row', [
@@ -15,10 +18,13 @@
   ]));
 
   const components = ref([
-    { id: 1, title: 'API', description: 'Star Wars vehicles', target: null, component: markRaw(TheSwampi) },
+    { id: 5, title: 'Stopwatch', description: 'Runs while you move it', target: null, component: markRaw(TheStopwatch) },
+    { id: 6, title: 'Chart', description: 'Redraws on resize', target: null, component: markRaw(TheChart) },
+    { id: 7, title: 'Notes', description: 'Keeps text and cursor', target: null, component: markRaw(TheNotes) },
     { id: 2, title: 'Counter', description: 'Keeps its state', target: null, component: markRaw(TheCounter) },
-    { id: 3, title: 'Other', description: 'Static content', target: null, component: markRaw(TheOther) },
+    { id: 1, title: 'API', description: 'Star Wars vehicles', target: null, component: markRaw(TheSwampi) },
     { id: 4, title: 'Unsplash', description: 'Random photo', target: null, component: markRaw(TheUnsplash) },
+    { id: 3, title: 'Other', description: 'Static content', target: null, component: markRaw(TheOther) },
   ]);
 
   const handleAddPane = () => {
@@ -135,6 +141,8 @@
 
 .sidebar {
   flex: 0 0 15rem;
+  /* Without this, long no-wrap descriptions widen the sidebar. */
+  min-width: 0;
   display: flex;
   flex-direction: column;
   padding: 1rem 0.75rem;
