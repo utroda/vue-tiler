@@ -4,6 +4,8 @@
 
 It's for dashboards, IDE-style workspaces, admin tools, trading or monitoring screens: anywhere users should be able to arrange several views on one screen the way they like.
 
+**[Live demo →](https://utroda.github.io/vue-tiler/)**
+
 ![The vue-tiler demo: a sidebar of draggable widgets next to four panes in two columns, showing a line chart, a stopwatch with laps, a notes editor and a photo.](docs/screenshot.png)
 
 ## Why vue-tiler

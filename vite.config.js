@@ -6,6 +6,8 @@ import vue from '@vitejs/plugin-vue'
 // `vite` / `vite build --mode demo` serve and build the demo app (index.html).
 // `vite build` builds the library from src/lib into dist/.
 export default defineConfig(({ mode }) => ({
+  // The demo is served from GitHub Pages at https://utroda.github.io/vue-tiler/
+  base: mode === 'demo' ? '/vue-tiler/' : '/',
   plugins: [vue()],
   resolve: {
     alias: {
