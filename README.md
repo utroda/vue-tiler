@@ -251,6 +251,7 @@ Each pane's content area is a size container named `tiler-pane`, so widgets can 
 ```sh
 npm install
 npm run dev          # demo app at http://localhost:5173
+npm test             # unit tests
 npm run typecheck    # strict type check
 npm run build        # library → dist/ (JS, CSS and type declarations)
 npm run build:demo   # demo app → dist-demo/

@@ -48,6 +48,7 @@
     "build:demo": "vite build --mode demo",
     "preview": "vite preview --mode demo",
     "typecheck": "vue-tsc --noEmit",
+    "test": "vitest run",
     "prepublishOnly": "npm run typecheck && npm run build"
   },
   "peerDependencies": {
@@ -55,8 +56,11 @@
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^5.0.4",
+    "@vue/test-utils": "^2.4.6",
+    "jsdom": "^26.1.0",
     "typescript": "^5.4.5",
     "vite": "^5.1.5",
+    "vitest": "^3.2.4",
     "vue": "^3.4.21",
     "vue-tsc": "^2.0.29"
   }
