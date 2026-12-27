@@ -31,4 +31,8 @@ export default defineConfig(({ mode }) => ({
         },
         copyPublicDir: false,
       },
+  test: {
+    environment: 'jsdom',
+    include: ['tests/**/*.test.ts'],
+  },
 }))
